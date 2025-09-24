@@ -5,4 +5,5 @@ media/
 db.sqlite3
 .coverage
 .pytest_cache/
-venv/*
+venv/
+.venv/

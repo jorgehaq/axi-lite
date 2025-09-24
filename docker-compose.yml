@@ -1,0 +1,34 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: axi
+      POSTGRES_USER: axi  
+      POSTGRES_PASSWORD: axi
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+
+  web:
+    build: .
+    env_file: .env
+    command: python manage.py runserver 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    volumes:
+      - .:/app
+      - media_files:/app/media
+    networks:
+      - axi-network
+
+volumes:
+  db_data:
+  media_files:
+
+networks:
+  axi-network:
+    driver: bridge
