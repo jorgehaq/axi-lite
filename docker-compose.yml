@@ -3,7 +3,7 @@ services:
   db:
     image: postgres:15
     environment:
-      POSTGRES_DB: axi
+      POSTGRES_DB: axilite
       POSTGRES_USER: axi  
       POSTGRES_PASSWORD: axi
     ports:
@@ -13,10 +13,12 @@ services:
 
   web:
     build: .
-    env_file: .env
-    command: python manage.py runserver 0.0.0.0:8000
+    env_file: .env.docker
+    environment:
+      - DJANGO_SETTINGS_MODULE=axi.settings.docker
     ports:
       - "8000:8000"
+    command: python manage.py runserver 0.0.0.0:8000
     depends_on:
       - db
     volumes:
