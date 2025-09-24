@@ -1,0 +1,8 @@
+pycache/
+*.pyc
+.env
+media/
+db.sqlite3
+.coverage
+.pytest_cache/
+venv/*
