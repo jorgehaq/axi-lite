@@ -21,6 +21,9 @@ test-auth:
 test-health:
 	pytest apps/health/tests.py -v
 
+test-datasets:
+	pytest apps/datasets/tests.py -v
+
 
 # Run tests with pytest
 test:
