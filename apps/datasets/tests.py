@@ -22,6 +22,14 @@ def test_upload_csv(tmp_path, settings):
     assert response.data["tenant_id"] == "default"
 
 @pytest.mark.django_db
+def test_dataset_summary_not_found(client):
+    user = User.objects.create_user(username="tester", password="pass1234")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    response = client.get("/api/v1/datasets/999/summary/")
+    assert response.status_code == 404
+
+@pytest.mark.django_db
 def test_dataset_summary(tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path
     user = User.objects.create_user(username="tester", password="pass1234")
@@ -56,7 +64,6 @@ def test_dataset_trend(tmp_path, settings):
     assert "trend" in response.data
     assert "2024-01-01" in response.data["trend"]
 
-
 @pytest.mark.django_db
 def test_upload_invalid_file(tmp_path, settings):
     settings.MEDIA_ROOT = tmp_path
@@ -70,3 +77,20 @@ def test_upload_invalid_file(tmp_path, settings):
     response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
     assert response.status_code == 400
     assert "Only CSV files allowed" in response.data["error"]
+
+
+@pytest.mark.django_db
+def test_dataset_trend_no_date_column(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="tester", password="pass1234")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    csv = b"value\n1\n2\n3\n"
+    file_path = tmp_path / "nodate.csv"
+    file_path.write_bytes(csv)
+    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="nodate.csv", file_path=str(file_path))
+
+    response = client.get(f"/api/v1/datasets/{dataset.id}/trend/")
+    assert response.status_code == 400
+    assert "No date column found" in response.data["error"]
