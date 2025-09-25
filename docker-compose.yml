@@ -25,6 +25,7 @@ services:
     env_file: .env.docker
     environment:
       - DJANGO_SETTINGS_MODULE=axi.settings.docker
+    entrypoint: /entrypoint.sh
     ports:
       - "8000:8000"
     command: python manage.py runserver 0.0.0.0:8000
