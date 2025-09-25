@@ -18,6 +18,9 @@ superuser:
 test-auth:
 	pytest apps/auth/tests.py -v
 
+test-health:
+	pytest apps/health/tests.py -v
+
 
 # Run tests with pytest
 test:

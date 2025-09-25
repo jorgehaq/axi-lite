@@ -1,5 +1,6 @@
 from django.urls import path
+from .views import HealthCheckView
 
 urlpatterns = [
-    # Health check URLs will be added here
+    path("", HealthCheckView.as_view(), name="healthcheck"),
 ]

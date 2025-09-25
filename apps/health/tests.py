@@ -1,3 +1,12 @@
-from django.test import TestCase
+import pytest
+from rest_framework.test import APIClient
 
-# Create your tests here.
+@pytest.mark.django_db
+def test_healthcheck_ok(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path  # simulate media storage present
+    client = APIClient()
+    response = client.get("/api/health/")
+    assert response.status_code == 200
+    assert response.data["status"] == "ok"
+    assert response.data["database"] == "ok"
+    assert response.data["storage"] == "ok"
