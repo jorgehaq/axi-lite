@@ -59,8 +59,15 @@ docker-down:
 docker-up:
 	docker compose up --build
 
+docker-postgres-healthcheck:
+	docker inspect --format='{{json .State.Health}}' axi-lite-db-1 | jq
+
+
 docker-logs-web:
 	docker compose logs -f web
 
 docker-stop-web:
 	docker compose stop web
+
+docker-vars:
+	docker compose run --rm web env | grep DB_HOST
