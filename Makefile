@@ -14,6 +14,8 @@ superuser-manual:
 superuser:
 	echo "from django.contrib.auth import get_user_model; User = get_user_model(); User.objects.filter(username='admin').exists() or User.objects.create_superuser('admin', 'admin@axi-lite.com', 'admin123')" | python manage.py shell
 
+test-all:
+	pytest -v
 
 test-auth:
 	pytest apps/auth/tests.py -v
@@ -23,6 +25,8 @@ test-health:
 
 test-datasets:
 	pytest apps/datasets/tests.py -v
+
+
 
 
 # Run tests with pytest

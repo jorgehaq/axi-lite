@@ -14,7 +14,7 @@ def test_upload_csv(tmp_path, settings):
     file = io.BytesIO(csv_content)
     file.name = "test.csv"
 
-    response = client.post("/api/datasets/upload/", {"file": file}, format="multipart")
+    response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
     assert response.status_code == 201
     assert response.data["name"] == "test.csv"
     assert response.data["tenant_id"] == "default"
