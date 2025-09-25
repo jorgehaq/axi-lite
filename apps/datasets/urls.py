@@ -1,5 +1,6 @@
 from django.urls import path
+from .views import DatasetUploadView
 
 urlpatterns = [
-    # Dataset URLs will be added here
+    path("upload/", DatasetUploadView.as_view(), name="dataset-upload"),
 ]
