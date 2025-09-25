@@ -48,4 +48,27 @@ def dataset_summary(request, pk):
 
 
 
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dataset_trend(request, pk):
+    try:
+        dataset = Dataset.objects.get(pk=pk, owner=request.user)
+    except Dataset.DoesNotExist:
+        return Response({"error": "Dataset not found"}, status=status.HTTP_404_NOT_FOUND)
 
+    df = pd.read_csv(dataset.file_path)
+
+    # guess date column
+    date_col = None
+    for col in df.columns:
+        if "date" in col.lower():
+            date_col = col
+            break
+
+    if not date_col:
+        return Response({"error": "No date column found"}, status=status.HTTP_400_BAD_REQUEST)
+
+    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+    trend = df.groupby(df[date_col].dt.date).size().to_dict()
+
+    return Response({"trend": trend})
