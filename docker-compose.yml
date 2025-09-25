@@ -10,9 +10,13 @@ services:
       - "5432:5432"
     volumes:
       - db_data:/var/lib/postgresql/data
+    networks:
+      - axi-network
 
   web:
-    build: .
+    build:
+      context: .
+    image: axi-lite:multistage 
     env_file: .env.docker
     environment:
       - DJANGO_SETTINGS_MODULE=axi.settings.docker

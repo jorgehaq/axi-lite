@@ -26,9 +26,6 @@ test-health:
 test-datasets:
 	pytest apps/datasets/tests.py -v
 
-
-
-
 # Run tests with pytest
 test:
 	pytest -v --disable-warnings
@@ -36,3 +33,34 @@ test:
 # Open Django shell
 shell:
 	python manage.py shell
+
+
+
+
+
+
+# run docker
+
+docker-build:
+	docker build -t axi-lite:multistage .
+
+docker-build-weight:
+	docker images axi-lite:multistage
+
+docker-run-container:
+	docker run -p 8000:8000 axi-lite:multistage
+
+docker-remove-container:
+	docker rm bc9cbb50
+
+docker-down:
+	docker compose down -v
+
+docker-up:
+	docker compose up --build
+
+docker-logs-web:
+	docker compose logs -f web
+
+docker-stop-web:
+	docker compose stop web
