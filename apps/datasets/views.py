@@ -1,5 +1,8 @@
 import os
+import pandas as pd
 from django.conf import settings
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
@@ -28,3 +31,21 @@ class DatasetUploadView(APIView):
             file_path=save_path,
         )
         return Response(DatasetSerializer(dataset).data, status=status.HTTP_201_CREATED)
+
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dataset_summary(request, pk):
+    try:
+        dataset = Dataset.objects.get(pk=pk, owner=request.user)
+    except Dataset.DoesNotExist:
+        return Response({"error": "Dataset not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    df = pd.read_csv(dataset.file_path)
+    summary = df.describe().to_dict()
+    return Response(summary)
+
+
+
+
