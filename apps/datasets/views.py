@@ -69,6 +69,7 @@ def dataset_trend(request, pk):
         return Response({"error": "No date column found"}, status=status.HTTP_400_BAD_REQUEST)
 
     df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
-    trend = df.groupby(df[date_col].dt.date).size().to_dict()
+    trend = df.groupby(df[date_col].dt.date).size()
+    trend = {str(date): int(count) for date, count in trend.items()}
 
     return Response({"trend": trend})

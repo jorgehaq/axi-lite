@@ -1,7 +1,9 @@
 import io
 import pytest
+import pandas as pd
 from rest_framework.test import APIClient
 from django.contrib.auth.models import User
+from .models import Dataset
 
 @pytest.mark.django_db
 def test_upload_csv(tmp_path, settings):
@@ -18,3 +20,38 @@ def test_upload_csv(tmp_path, settings):
     assert response.status_code == 201
     assert response.data["name"] == "test.csv"
     assert response.data["tenant_id"] == "default"
+
+@pytest.mark.django_db
+def test_dataset_summary(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="tester", password="pass1234")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    # create dataset
+    csv = b"value\n1\n2\n3\n"
+    file_path = tmp_path / "data.csv"
+    file_path.write_bytes(csv)
+    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="data.csv", file_path=str(file_path))
+
+    response = client.get(f"/api/v1/datasets/{dataset.id}/summary/")
+    assert response.status_code == 200
+    assert "value" in response.data
+
+@pytest.mark.django_db
+def test_dataset_trend(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="tester", password="pass1234")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    # create dataset with date column
+    csv = b"date,value\n2024-01-01,10\n2024-01-01,20\n2024-01-02,5\n"
+    file_path = tmp_path / "trend.csv"
+    file_path.write_bytes(csv)
+    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="trend.csv", file_path=str(file_path))
+
+    response = client.get(f"/api/v1/datasets/{dataset.id}/trend/")
+    assert response.status_code == 200
+    assert "trend" in response.data
+    assert "2024-01-01" in response.data["trend"]
