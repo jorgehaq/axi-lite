@@ -55,3 +55,18 @@ def test_dataset_trend(tmp_path, settings):
     assert response.status_code == 200
     assert "trend" in response.data
     assert "2024-01-01" in response.data["trend"]
+
+
+@pytest.mark.django_db
+def test_upload_invalid_file(tmp_path, settings):
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="tester", password="pass1234")
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    file = io.BytesIO(b"not,a,csv")
+    file.name = "data.txt"
+
+    response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
+    assert response.status_code == 400
+    assert "Only CSV files allowed" in response.data["error"]
