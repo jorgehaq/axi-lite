@@ -1,1 +1,10 @@
-entrypoint.sh
+.git
+__pycache__
+*.py[cod]
+*.sqlite3
+.vscode/
+*.env*
+*.log
+venv
+docker/*
+!docker/entrypoint.sh
