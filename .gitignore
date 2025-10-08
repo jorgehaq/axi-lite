@@ -1,10 +1,39 @@
-pycache/
-*.pyc
-.env*
-media/
+# Environment
+.env.local
+.env.host
+.env.prod
+.env
+
+# Database
 db.sqlite3
+*.db
+
+# Media
+media/
+
+# Testing
 .coverage
+htmlcov/
 .pytest_cache/
-venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
 .venv/
+venv/
+env/
+
+# Docker
+*.log
+
+# IDE
 .vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
