@@ -30,11 +30,8 @@ def upload_view(request):
     # Leer con pandas
     df = pd.read_csv(file)
     
-    # Pre-calcular schema
-    columns_schema = {
-        col: str(df[col].dtype) 
-        for col in df.columns
-    }
+    # Pre-calcular schema usando dtype real
+    columns_schema = {col: str(df[col].dtype) for col in df.columns}
     
     # Pre-calcular stats
     numeric_df = df.select_dtypes(include=['number'])
@@ -170,3 +167,4 @@ def list_datasets(request):
             for ds in datasets
         ]
     })
+
