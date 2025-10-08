@@ -50,4 +50,4 @@ volumes:
 
 networks:
   axi-network:
-    driver: bridge
+    external: true

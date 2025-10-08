@@ -27,6 +27,14 @@ docker-dev-build:
 	@echo "🐳 Levantando ambiente Docker (con rebuild)..."
 	docker compose -f docker-compose.local.yml up --build
 
+docker-superuser:
+	@echo "👤 Creando superuser en contenedor Docker..."
+	docker exec -it $(API_CONTAINER) python manage.py shell -c \
+	"from django.contrib.auth import get_user_model; \
+	User = get_user_model(); \
+	User.objects.filter(username='admin').delete(); \
+	User.objects.create_superuser('admin','admin@axi.com','admin123')"
+
 docker-dev-no-cache:
 	@echo "🐳 Rebuild completo sin cache..."
 	docker compose -f docker-compose.local.yml build --no-cache && \
@@ -76,6 +84,15 @@ docker-db-tables:
 	set -a && . ./.env.local && \
 	docker compose -f docker-compose.local.yml exec -e PGPASSWORD=$$DB_PASSWORD db \
 	psql -U $$DB_USER -d $$DB_NAME -c "\dt"
+
+docker-network-create:
+	docker network create axi-network
+
+docker-network-inspect:
+	docker network inspect axi-network
+
+
+
 
 # ===================================================================
 # AMBIENTE 2: HOST DEVELOPMENT
