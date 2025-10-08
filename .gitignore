@@ -1,5 +1,5 @@
 # Environment
-.env.local
+.env.docker
 .env.host
 .env.prod
 .env

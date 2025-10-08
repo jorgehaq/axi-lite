@@ -15,7 +15,7 @@ API_PORT=8000
 
 # ===================================================================
 # AMBIENTE 1: DOCKER DEVELOPMENT
-# Usa: .env.local, docker-compose.local.yml
+# Usa: .env.docker, docker-compose.local.yml
 # Todo corre en contenedores Docker
 # ===================================================================
 
@@ -71,7 +71,7 @@ docker-info:
 # PostgreSQL desde Docker
 docker-psql:
 	@echo "🐘 Conectando a PostgreSQL en Docker..."
-	set -a && . ./.env.local && \
+	set -a && . ./.env.docker && \
 	docker compose -f docker-compose.local.yml exec -e PGPASSWORD=$$DB_PASSWORD db \
 	psql -U $$DB_USER -d $$DB_NAME
 
@@ -81,7 +81,7 @@ docker-db-status:
 
 docker-db-tables:
 	@echo "📊 Tablas en PostgreSQL Docker:"
-	set -a && . ./.env.local && \
+	set -a && . ./.env.docker && \
 	docker compose -f docker-compose.local.yml exec -e PGPASSWORD=$$DB_PASSWORD db \
 	psql -U $$DB_USER -d $$DB_NAME -c "\dt"
 

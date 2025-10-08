@@ -27,7 +27,7 @@ services:
       dockerfile: docker/Dockerfile
     image: axi-lite:multistage
     container_name: axi-lite-api
-    env_file: .env.local
+    env_file: .env.docker
     entrypoint: /entrypoint.sh
     ports:
       - "8000:8000"
