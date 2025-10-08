@@ -3,7 +3,9 @@ import pytest
 import pandas as pd
 from rest_framework.test import APIClient
 from django.contrib.auth.models import User
+
 from .models import Dataset
+
 
 @pytest.mark.django_db
 def test_upload_csv(tmp_path, settings):
@@ -19,50 +21,9 @@ def test_upload_csv(tmp_path, settings):
     response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
     assert response.status_code == 201
     assert response.data["name"] == "test.csv"
-    assert response.data["tenant_id"] == "default"
+    assert "row_count" in response.data
+    assert response.data["row_count"] == 2
 
-@pytest.mark.django_db
-def test_dataset_summary_not_found(client):
-    user = User.objects.create_user(username="tester", password="pass1234")
-    client = APIClient()
-    client.force_authenticate(user=user)
-    response = client.get("/api/v1/datasets/999/summary/")
-    assert response.status_code == 404
-
-@pytest.mark.django_db
-def test_dataset_summary(tmp_path, settings):
-    settings.MEDIA_ROOT = tmp_path
-    user = User.objects.create_user(username="tester", password="pass1234")
-    client = APIClient()
-    client.force_authenticate(user=user)
-
-    # create dataset
-    csv = b"value\n1\n2\n3\n"
-    file_path = tmp_path / "data.csv"
-    file_path.write_bytes(csv)
-    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="data.csv", file_path=str(file_path))
-
-    response = client.get(f"/api/v1/datasets/{dataset.id}/summary/")
-    assert response.status_code == 200
-    assert "value" in response.data
-
-@pytest.mark.django_db
-def test_dataset_trend(tmp_path, settings):
-    settings.MEDIA_ROOT = tmp_path
-    user = User.objects.create_user(username="tester", password="pass1234")
-    client = APIClient()
-    client.force_authenticate(user=user)
-
-    # create dataset with date column
-    csv = b"date,value\n2024-01-01,10\n2024-01-01,20\n2024-01-02,5\n"
-    file_path = tmp_path / "trend.csv"
-    file_path.write_bytes(csv)
-    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="trend.csv", file_path=str(file_path))
-
-    response = client.get(f"/api/v1/datasets/{dataset.id}/trend/")
-    assert response.status_code == 200
-    assert "trend" in response.data
-    assert "2024-01-01" in response.data["trend"]
 
 @pytest.mark.django_db
 def test_upload_invalid_file(tmp_path, settings):
@@ -80,17 +41,96 @@ def test_upload_invalid_file(tmp_path, settings):
 
 
 @pytest.mark.django_db
-def test_dataset_trend_no_date_column(tmp_path, settings):
+def test_upload_v2(tmp_path, settings):
+    """Test upload con nuevo modelo v2"""
     settings.MEDIA_ROOT = tmp_path
-    user = User.objects.create_user(username="tester", password="pass1234")
+    user = User.objects.create_user(username="test", password="test")
     client = APIClient()
     client.force_authenticate(user=user)
+    
+    csv_content = b"ciudad,monto\nBogota,1000\nMedellin,2000\n"
+    file = io.BytesIO(csv_content)
+    file.name = "test.csv"
+    
+    response = client.post(
+        "/api/v1/datasets/upload/",
+        {"file": file},
+        format="multipart"
+    )
+    
+    assert response.status_code == 201
+    assert "id" in response.data
+    assert response.data["row_count"] == 2
+    assert "ciudad" in response.data["columns"]
+    
+    dataset = Dataset.objects.get(id=response.data["id"])
+    assert dataset.columns_schema == {"ciudad": "object", "monto": "int64"}
+    assert dataset.row_count == 2
 
-    csv = b"value\n1\n2\n3\n"
-    file_path = tmp_path / "nodate.csv"
-    file_path.write_bytes(csv)
-    dataset = Dataset.objects.create(owner=user, tenant_id="default", name="nodate.csv", file_path=str(file_path))
 
-    response = client.get(f"/api/v1/datasets/{dataset.id}/trend/")
-    assert response.status_code == 400
-    assert "No date column found" in response.data["error"]
+@pytest.mark.django_db
+def test_schema_endpoint(tmp_path, settings):
+    """Test endpoint schema para AIDE"""
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="test", password="test")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    
+    csv_content = b"ciudad,monto\nBogota,1000\nMedellin,2000\n"
+    file = io.BytesIO(csv_content)
+    file.name = "test.csv"
+    
+    response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
+    dataset_id = response.data["id"]
+    
+    response = client.get(f"/api/v1/datasets/{dataset_id}/schema/")
+    
+    assert response.status_code == 200
+    assert response.data["dataset_id"] == dataset_id
+    assert len(response.data["columns"]) == 2
+    assert response.data["columns"][0]["name"] in ["ciudad", "monto"]
+
+
+@pytest.mark.django_db
+def test_download_endpoint(tmp_path, settings):
+    """Test endpoint download para AIDE"""
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="test", password="test")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    
+    csv_content = b"ciudad,monto\nBogota,1000\nMedellin,2000\n"
+    file = io.BytesIO(csv_content)
+    file.name = "test.csv"
+    
+    response = client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart")
+    dataset_id = response.data["id"]
+    
+    response = client.get(f"/api/v1/datasets/{dataset_id}/download/")
+    
+    assert response.status_code == 200
+    assert 'text/csv' in response['Content-Type']
+
+
+@pytest.mark.django_db
+def test_list_datasets(tmp_path, settings):
+    """Test listar datasets por tenant"""
+    settings.MEDIA_ROOT = tmp_path
+    user = User.objects.create_user(username="test", password="test")
+    client = APIClient()
+    client.force_authenticate(user=user)
+    
+    csv_content = b"ciudad,monto\nBogota,1000\n"
+    file = io.BytesIO(csv_content)
+    file.name = "test.csv"
+    
+    client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart", HTTP_X_TENANT_ID="acme")
+    
+    file.seek(0)
+    client.post("/api/v1/datasets/upload/", {"file": file}, format="multipart", HTTP_X_TENANT_ID="acme")
+    
+    response = client.get("/api/v1/datasets/", HTTP_X_TENANT_ID="acme")
+    
+    assert response.status_code == 200
+    assert "datasets" in response.data
+    assert len(response.data["datasets"]) == 2

@@ -92,6 +92,22 @@ docker-network-inspect:
 	docker network inspect axi-network
 
 
+# Migrations
+docker-makemigrations:
+	docker compose -f docker-compose.local.yml exec web python manage.py makemigrations
+
+docker-makemigrations-name:
+	@read -p "App name: " app; \
+	read -p "Migration name: " name; \
+	docker compose -f docker-compose.local.yml exec web python manage.py makemigrations $$app --name $$name
+
+docker-migrate:
+	docker compose -f docker-compose.local.yml exec web python manage.py migrate
+
+docker-migrate-show:
+	docker compose -f docker-compose.local.yml exec web python manage.py showmigrations
+
+
 
 
 # ===================================================================
@@ -205,6 +221,12 @@ gcp-deploy-sql:
 	@echo "🔑 Configurando password usuario axi..."
 	gcloud sql users set-password axi --instance=$(PROJECT_NAME)-db --password=$$DB_PASSWORD
 
+
+gcp-create-bucket:
+	@echo "📦 Creando bucket GCS..."
+	gsutil mb -p $(GCP_PROJECT_ID) -c STANDARD -l $(REGION) gs://axi-lite-datasets
+	gsutil iam ch serviceAccount:$(GCP_PROJECT_ID)@cloudbuild.gserviceaccount.com:objectAdmin gs://axi-lite-datasets
+
 gcp-deploy-api: gcp-build gcp-push
 	@echo "🚀 Desplegando API a Cloud Run..."
 	gcloud run deploy $(PROJECT_NAME)-api \
@@ -214,6 +236,7 @@ gcp-deploy-api: gcp-build gcp-push
 		--allow-unauthenticated \
 		--add-cloudsql-instances $(GCP_PROJECT_ID):$(REGION):$(PROJECT_NAME)-db \
 		--set-env-vars DJANGO_SETTINGS_MODULE=axi.settings.prod \
+		--set-env-vars GS_BUCKET_NAME=axi-lite-datasets \
 		--set-env-vars SECRET_KEY=$$SECRET_KEY \
 		--set-env-vars DEBUG=False \
 		--set-env-vars DB_HOST=/cloudsql/$(GCP_PROJECT_ID):$(REGION):$(PROJECT_NAME)-db \
@@ -223,7 +246,7 @@ gcp-deploy-api: gcp-build gcp-push
 		--set-env-vars DB_PASSWORD=$$DB_PASSWORD \
 		--set-env-vars ALLOWED_HOSTS=$$CLOUD_RUN_URL
 
-gcp-deploy-all: gcp-deploy-sql gcp-deploy-api
+gcp-deploy-all: gcp-deploy-sql gcp-deploy-api gcp-create-bucket
 	@echo "✅ Deploy completo a GCP"
 
 # ===================================================================

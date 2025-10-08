@@ -2,68 +2,66 @@ import os
 import pandas as pd
 from django.conf import settings
 from django.db import connection
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status, permissions
 from .models import Dataset
-from .serializers import DatasetSerializer
+from .serializers import DatasetSerializer, FileUploadSerializer
 
-class DatasetUploadView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
+# DESPUÉS (v2.0.0):
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def upload_view(request):
+    # Validar tamaño ANTES del serializer
+    file = request.FILES.get('file')
+    if file and file.size > 100 * 1024 * 1024:
+        return Response({"error": "File too large"}, status=400)
 
-    def post(self, request):
-        file = request.FILES.get("file")
-        if not file or not file.name.endswith(".csv"):
-            return Response({"error": "Only CSV files allowed"}, status=status.HTTP_400_BAD_REQUEST)
+    serializer = FileUploadSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+
+    file = serializer.validated_data["file"]
+    tenant_id = request.headers.get("X-Tenant-ID", "default")
     
-        tenant_id = request.headers.get("X-Tenant-ID", "default")
-        save_path = os.path.join(settings.MEDIA_ROOT, file.name)
+    # Leer con pandas
+    df = pd.read_csv(file)
     
-        with open(save_path, "wb+") as dest:
-            for chunk in file.chunks():
-                dest.write(chunk)
+    # Pre-calcular schema
+    columns_schema = {
+        col: str(df[col].dtype) 
+        for col in df.columns
+    }
     
-        dataset = Dataset.objects.create(
-            tenant_id=tenant_id,
-            owner=request.user,
-            name=file.name,
-            file_path=save_path,
-        )
+    # Pre-calcular stats
+    numeric_df = df.select_dtypes(include=['number'])
+    summary_stats = {}
+    if not numeric_df.empty:
+        desc = numeric_df.describe()
+        summary_stats = desc.to_dict()
     
-        df = pd.read_csv(save_path)
-        table_name = f"dataset_{dataset.id}"
+    # Guardar ✅
+    dataset = Dataset.objects.create(
+        tenant_id=tenant_id,
+        owner=request.user,
+        name=file.name,
+        file=file,  # Django FileField maneja storage
+        file_size=file.size,
+        columns_schema=columns_schema,
+        row_count=len(df),
+        column_count=len(df.columns),
+        summary_stats=summary_stats
+    )
     
-        with connection.cursor() as cursor:
-            # Inferir tipos desde pandas dtype
-            col_defs = []
-            for col in df.columns:
-                dtype = str(df[col].dtype)
-                if dtype in ['int64', 'int32', 'int16', 'int8']:
-                    pg_type = 'INTEGER'
-                elif dtype in ['float64', 'float32']:
-                    pg_type = 'NUMERIC'
-                elif 'datetime' in dtype:
-                    pg_type = 'TIMESTAMP'
-                elif dtype == 'bool':
-                    pg_type = 'BOOLEAN'
-                else:
-                    pg_type = 'TEXT'
-                col_defs.append(f'"{col}" {pg_type}')
-            
-            cols = ", ".join(col_defs)
-            cursor.execute(f"CREATE TABLE {table_name} ({cols})")
-            
-            # Insertar datos con parametrización
-            for _, row in df.iterrows():
-                placeholders = ", ".join(["%s"] * len(row))
-                cursor.execute(
-                    f"INSERT INTO {table_name} VALUES ({placeholders})",
-                    list(row.values)
-                )
-    
-        return Response(DatasetSerializer(dataset).data, status=status.HTTP_201_CREATED)
+    return Response({
+        "id": dataset.id,
+        "name": dataset.name,
+        "row_count": dataset.row_count,
+        "columns": list(columns_schema.keys())
+    }, status=201)
 
 
 @api_view(["GET"])
@@ -74,9 +72,8 @@ def dataset_summary(request, pk):
     except Dataset.DoesNotExist:
         return Response({"error": "Dataset not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    df = pd.read_csv(dataset.file_path)
-    summary = df.describe().to_dict()
-    return Response(summary)
+    # Usar stats pre-calculadas
+    return Response(dataset.summary_stats)
 
 
 
@@ -88,7 +85,7 @@ def dataset_trend(request, pk):
     except Dataset.DoesNotExist:
         return Response({"error": "Dataset not found"}, status=status.HTTP_404_NOT_FOUND)
 
-    df = pd.read_csv(dataset.file_path)
+    df = pd.read_csv(dataset.file)
 
     # guess date column
     date_col = None
@@ -111,12 +108,65 @@ def dataset_trend(request, pk):
 @permission_classes([IsAuthenticated])
 def dataset_preview(request, pk):
     dataset = Dataset.objects.get(pk=pk, owner=request.user)
-    df = pd.read_csv(dataset.file_path)
-    
+    df = pd.read_csv(dataset.file)
+
     columns = [{"name": col, "type": str(df[col].dtype)} for col in df.columns]
     rows = df.head(5).to_dict('records')
-    
+
     return Response({
         "columns": columns,
         "rows": rows
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def dataset_schema(request, pk):
+    """Schema para AIDE integration"""
+    dataset = get_object_or_404(Dataset, pk=pk, owner=request.user)
+    
+    return Response({
+        "dataset_id": dataset.id,
+        "name": dataset.name,
+        "row_count": dataset.row_count,
+        "columns": [
+            {"name": col, "type": dtype}
+            for col, dtype in dataset.columns_schema.items()
+        ]
+    })
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def download_csv(request, pk):
+    """Download CSV para AIDE"""
+    dataset = get_object_or_404(Dataset, pk=pk, owner=request.user)
+    
+    response = HttpResponse(dataset.file, content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="{dataset.name}"'
+    return response
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def list_datasets(request):
+    """Listar datasets del tenant"""
+    tenant_id = request.headers.get("X-Tenant-ID", "default")
+    
+    datasets = Dataset.objects.filter(
+        tenant_id=tenant_id,
+        owner=request.user
+    ).order_by('-uploaded_at')
+    
+    return Response({
+        "datasets": [
+            {
+                "id": ds.id,
+                "name": ds.name,
+                "row_count": ds.row_count,
+                "column_count": ds.column_count,
+                "uploaded_at": ds.uploaded_at
+            }
+            for ds in datasets
+        ]
     })

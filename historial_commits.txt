@@ -1,0 +1,21 @@
+Fecha: 2025-10-08 | Autor: Jorge Alvarez | Commit: 65ae63d | Tags:  (HEAD -> feature/standard-environment, main) | Mensaje: Add dataset preview endpoint and docker helpers
+Fecha: 2025-10-08 | Autor: Jorge Alvarez | Commit: e05fa71 | Tags:  | Mensaje: feat: add core services and routers for AIDE-Lite
+Fecha: 2025-10-07 | Autor: Jorge Alvarez | Commit: fca657a | Tags:  (feat/docker-improvements) | Mensaje: refactor(docker): reorganize Docker configuration and improve tooling
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 2854e49 | Tags:  (chore/docker-entrypoint-migrate) | Mensaje: chore(docker): add entrypoint script to run migrations before server start
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: b855a10 | Tags:  (chore/docker-db-healthcheck) | Mensaje: chore(docker): add healthcheck for Postgres service to avoid race conditions
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 2a9135e | Tags:  (chore/docker-multistage) | Mensaje: chore(docker): add multi-stage build for smaller production image
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 02abf20 | Tags:  (test/datasets-analytics-errors) | Mensaje: commit: test(datasets): add error cases for summary and trend endpoints
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 3910658 | Tags:  | Mensaje: chore: add .vscsettins to gitignore
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 3d3b1c4 | Tags:  (test/datasets-invalid-upload) | Mensaje: test(datasets): invalid upload test without git history artifacts
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 80b1378 | Tags:  (tag: v0.3.0, origin/main, feature/datasets-analytics) | Mensaje: test(datasets): add pytest for summary and trend endpoints
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 5aa99ce | Tags:  | Mensaje: feat(datasets): add trend endpoint (group by date column)
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 7353a3a | Tags:  | Mensaje: feat(datasets): add summary endpoint with pandas describe
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 6357c19 | Tags:  (chore/api-versioning) | Mensaje: chore(api): add /api/v1/ prefix to all routes
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: c393566 | Tags:  (origin/feature/datasets, feature/datasets) | Mensaje: test(datasets): add pytest for CSV upload
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 871c4a6 | Tags:  (tag: v0.2.0) | Mensaje: feat(datasets): add Dataset model with tenant and owner relation.  Implement CSV upload endpoint with tenant support
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: 24ce4fd | Tags:  (feature/healthcheck) | Mensaje: checkstatus endpoint
+Fecha: 2025-09-25 | Autor: Jorge Alvarez | Commit: df9bd3d | Tags:  (tag: v0.1.0, feature/auth-jwt) | Mensaje: feat(auth): implement JWT auth with custom views and register endpoint
+Fecha: 2025-09-24 | Autor: Jorge Alvarez | Commit: 7dedb5d | Tags:  (feature/django-setup) | Mensaje: refactor: split settings into base/local and clean API-only setup
+Fecha: 2025-09-24 | Autor: Jorge Alvarez | Commit: ffd8759 | Tags:  | Mensaje: feat(django): configure Django project with DRF and JWT settings
+Fecha: 2025-09-24 | Autor: Jorge Alvarez | Commit: db6fca0 | Tags:  | Mensaje: feat(django): add Django project structure and settings
+Fecha: 2025-09-24 | Autor: Jorge Alvarez | Commit: 421d3c9 | Tags:  | Mensaje: feat: initial AXI-Lite structure with Docker and basic config
